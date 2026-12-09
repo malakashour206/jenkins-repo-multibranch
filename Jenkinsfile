@@ -3,13 +3,13 @@ pipeline {
 
     environment {
         APP_NAME = 'new-app'
-        REPO_URL = "https://github.com/MohamedMagdy840/jenkins-repo.git"
+        REPO_URL = "https://github.com/malakashour206/jenkins-repo-multibranch.git"
     }
 
     stages {
         stage('Getting Repo files') {
             steps {
-                git branch: "${GIT_BRANCH}", credentialsId: 'github', url: "${REPO_URL}"
+                git branch: "${GIT_BRANCH}", credentialsId: 'GitHub-token', url: "${REPO_URL}"
             }
         }
 
@@ -23,29 +23,48 @@ pipeline {
             }
         }
 
-        stage('Push Docker Image') {
-            steps {
-                script {
-                    withCredentials([usernamePassword(credentialsId: 'docker', usernameVariable: 'DOCKER_USERNAME', passwordVariable: 'DOCKER_PASSWORD')]) {
+      stage('Push Docker Image') {
+    steps {
+        script {
+            def dockerRepo
 
-                        sh """
-                            echo ${DOCKER_PASSWORD} | docker login -u ${DOCKER_USERNAME} --password-stdin
+            if (env.BRANCH_NAME == 'dev') {
+                dockerRepo = 'new-app-dev'
+            } 
+            else if (env.BRANCH_NAME == 'stg') {
+                dockerRepo = 'new-app-stg'
+            } 
+            else if (env.BRANCH_NAME == 'prod') {
+                dockerRepo = 'new-app-prod'
+            } 
+            else {
+                error "Unsupported branch: ${env.BRANCH_NAME}"
+            }
 
-                            docker tag ${APP_NAME}:${BUILD_NUMBER} ${DOCKER_USERNAME}/${APP_NAME}:${BUILD_NUMBER}
+            withCredentials([
+                usernamePassword(
+                    credentialsId: 'Docker-token',
+                    usernameVariable: 'DOCKER_USERNAME',
+                    passwordVariable: 'DOCKER_PASSWORD'
+                )
+            ]) {
+                sh """
+                    echo "\$DOCKER_PASSWORD" | docker login -u "\$DOCKER_USERNAME" --password-stdin
 
-                            docker push ${DOCKER_USERNAME}/${APP_NAME}:${BUILD_NUMBER}
-                        """
+                    docker tag ${APP_NAME}:${BUILD_NUMBER} \$DOCKER_USERNAME/${dockerRepo}:${BUILD_NUMBER}
 
-                    }
-                }
+                    docker push \$DOCKER_USERNAME/${dockerRepo}:${BUILD_NUMBER}
+                """
             }
         }
+    }
+}
 
         stage('Run Docker Container') {
             steps {
                 script {
                     sh """
-                        docker run -p 5000:5000 --name "${APP_NAME}"-"main"-${BUILD_NUMBER} -d ${APP_NAME}:${BUILD_NUMBER}
+                        docker run -p 5004:5004 --name "${APP_NAME}"-"main"-${BUILD_NUMBER} -d ${APP_NAME}:${BUILD_NUMBER}
                         docker ps
                     """
                 }
