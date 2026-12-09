@@ -28,13 +28,13 @@ pipeline {
         script {
             def dockerRepo
 
-            if (env.BRANCH_NAME == 'develop') {
+            if (env.BRANCH_NAME == 'dev') {
                 dockerRepo = 'new-app-dev'
             } 
-            else if (env.BRANCH_NAME == 'staging') {
-                dockerRepo = 'new-app-staging'
+            else if (env.BRANCH_NAME == 'stg') {
+                dockerRepo = 'new-app-stg'
             } 
-            else if (env.BRANCH_NAME == 'main') {
+            else if (env.BRANCH_NAME == 'prod') {
                 dockerRepo = 'new-app-prod'
             } 
             else {
